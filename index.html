@@ -1,16 +1,70 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=https://vedprakash05422.wixsite.com/just-for-you">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Redirecting…</title>
-  <script>
-    // JavaScript fallback for browsers that ignore meta refresh
-    window.location.replace("https://vedprakash05422.wixsite.com/just-for-you");
-  </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101a13">
+<title>Jungle: After the Fall</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a13;color:#f1f0dc}canvas{display:block;width:100%;height:100%;image-rendering:pixelated}.hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 3px #000}.card{background:#101a13c9;border:1px solid #d5d0aa55;border-radius:8px;padding:12px 15px;backdrop-filter:blur(4px)}#stats{position:absolute;left:16px;top:16px;width:230px}.stat{display:grid;grid-template-columns:58px 1fr;gap:8px;align-items:center;font-size:12px;margin:6px 0}.bar{height:9px;background:#282c22;border-radius:8px;overflow:hidden}.fill{height:100%;background:#83b75a;transition:width .2s}.fill.thirst{background:#67b8cf}.fill.health{background:#d36f59}#inventory{position:absolute;right:16px;top:16px;text-align:right;font-size:13px;line-height:1.6}#prompt{position:absolute;left:50%;top:63%;transform:translate(-50%,-50%);font-weight:600;background:#101a13c9;padding:9px 14px;border-radius:6px;text-align:center;min-width:220px}#message{position:absolute;left:50%;top:18%;transform:translateX(-50%);padding:10px 18px;border-radius:8px;background:#101a13df;opacity:0;transition:opacity .2s;text-align:center}#help{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);text-align:center;font-size:12px;color:#eee9d0;background:#101a13bd;padding:9px 14px;border-radius:8px;white-space:nowrap}.cross{position:absolute;left:50%;top:50%;font-size:20px;transform:translate(-50%,-50%);opacity:.8}.overlay{position:fixed;inset:0;background:#101a13dc;display:grid;place-items:center;text-align:center;padding:24px}.box{max-width:620px}.box h1{font-size:clamp(32px,6vw,58px);margin:0 0 8px;letter-spacing:1px}.box p{color:#d8dac8;line-height:1.55}.button{pointer-events:auto;border:0;border-radius:7px;background:#a5c66b;color:#142014;font-size:16px;font-weight:700;padding:12px 22px;cursor:pointer}.small{font-size:12px;color:#babcae!important}.hidden{display:none!important}@media(max-width:600px){#stats{width:180px;left:8px;top:8px;padding:8px}#inventory{right:8px;top:8px;font-size:11px}#help{white-space:normal;width:95%;font-size:11px;bottom:7px}.stat{grid-template-columns:50px 1fr;font-size:11px}}
+</style>
 </head>
 <body>
-  <p>If you are not redirected automatically, <a href="https://vedprakash05422.wixsite.com/just-for-you">click here to open the site</a>.</p>
+<canvas id="scene" aria-label="First-person jungle survival game"></canvas>
+<div class="hud" id="hud">
+  <div class="card" id="stats">
+    <div style="font-weight:750;margin-bottom:7px;letter-spacing:1px">SURVIVAL STATUS</div>
+    <div class="stat"><span>Health</span><div class="bar"><div class="fill health" id="healthBar"></div></div></div>
+    <div class="stat"><span>Hunger</span><div class="bar"><div class="fill" id="hungerBar"></div></div></div>
+    <div class="stat"><span>Thirst</span><div class="bar"><div class="fill thirst" id="thirstBar"></div></div></div>
+    <div class="stat"><span>Stamina</span><div class="bar"><div class="fill" id="staminaBar"></div></div></div>
+    <div id="daytime" style="font-size:12px;margin-top:8px">DAY 1 · MORNING</div>
+  </div>
+  <div class="card" id="inventory">🪵 Wood: <b id="wood">0</b><br>🪨 Stone: <b id="stone">0</b><br>🔥 Fire: <b id="fireState">Not built</b></div>
+  <div class="cross">+</div><div id="prompt"></div><div id="message"></div>
+  <div id="help">WASD move · Mouse look · Shift sprint · E gather / interact · F build fire · R rest · Esc release mouse</div>
+</div>
+<div class="overlay" id="start"><div class="box"><div style="font-size:48px">🌿</div><h1>JUNGLE: AFTER THE FALL</h1><p>You wake alone beneath a vast green canopy. Gather fallen branches and stone, keep your strength up, and make a fire before nightfall.</p><p><b>WASD</b> move · <b>Mouse</b> look · <b>Shift</b> sprint · <b>E</b> collect · <b>F</b> build fire at camp · <b>R</b> rest</p><button class="button" id="begin">ENTER THE JUNGLE</button><p class="small">Original browser-playable survival prototype. No downloads required.</p></div></div>
+<div class="overlay hidden" id="ending"><div class="box"><div style="font-size:48px">☠️</div><h1>LOST IN THE WILDERNESS</h1><p>Your journey ended here. The jungle is unforgiving; try again and find supplies before your strength runs out.</p><button class="button" id="restart">TRY AGAIN</button></div></div>
+<script>
+(()=>{'use strict';
+const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d',{alpha:false});
+const ui={start:document.querySelector('#start'),ending:document.querySelector('#ending'),prompt:document.querySelector('#prompt'),message:document.querySelector('#message'),wood:document.querySelector('#wood'),stone:document.querySelector('#stone'),fire:document.querySelector('#fireState'),day:document.querySelector('#daytime')};
+let w=0,h=0,px=0,pz=0,yaw=0,health=100,hunger=100,thirst=100,stamina=100,wood=0,stone=0,elapsed=0,started=false,dead=false,fire=false,last=0,msgTimer=0;
+const camp={x:0,z:0};
+const items=[];const rng=(a,b)=>a+Math.random()*(b-a);
+for(let i=0;i<100;i++){let x=rng(-38,38),z=rng(-38,38);if(Math.hypot(x,z)<5)continue;items.push({type:'tree',x,z,r:rng(.36,.7),height:rng(4.5,8),c:Math.floor(rng(0,4))})}
+for(let i=0;i<32;i++){let x=rng(-30,30),z=rng(-30,30);if(Math.hypot(x,z)<3)continue;items.push({type:'rock',x,z,r:rng(.25,.55)})}
+for(let i=0;i<15;i++){let x=rng(-26,26),z=rng(-26,26);if(Math.hypot(x,z)<3)continue;items.push({type:'wood',x,z,r:.35,collected:false})}
+for(let i=0;i<8;i++){let x=rng(-28,28),z=rng(-28,28);if(Math.hypot(x,z)<3)continue;items.push({type:'stone',x,z,r:.3,collected:false})}
+function resize(){const d=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;canvas.width=Math.floor(w*d);canvas.height=Math.floor(h*d);ctx.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
+function say(t){ui.message.textContent=t;ui.message.style.opacity=1;msgTimer=2.3}
+function project(x,z){const dx=x-px,dz=z-pz,c=Math.cos(yaw),s=Math.sin(yaw),depth=dx*s+dz*c,side=dx*c-dz*s;return {depth,side,sx:w/2+side/depth*w*.72,scale:h/depth*.72}}
+function draw(){const dawn=(Math.sin(elapsed*.025-.9)+1)/2;let skyTop=`rgb(${Math.floor(10+25*dawn)},${Math.floor(27+67*dawn)},${Math.floor(31+69*dawn)})`;let grad=ctx.createLinearGradient(0,0,0,h*.65);grad.addColorStop(0,skyTop);grad.addColorStop(1,`rgb(${Math.floor(44+64*dawn)},${Math.floor(74+80*dawn)},${Math.floor(48+30*dawn)})`);ctx.fillStyle=grad;ctx.fillRect(0,0,w,h*.66);ctx.fillStyle='#182719';ctx.fillRect(0,h*.66,w,h*.34);
+// distant layered canopy silhouettes
+for(let layer=0;layer<3;layer++){ctx.fillStyle=['#243d26','#1c3322','#172b1d'][layer];ctx.beginPath();ctx.moveTo(0,h*(.42+layer*.065));for(let x=0;x<=w+30;x+=30){let y=h*(.42+layer*.065)+Math.sin(x*.018+layer*7)*h*.025+Math.sin(x*.047+layer*3)*h*.017;ctx.lineTo(x,y)}ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill()}
+// floor perspective bands
+for(let i=0;i<18;i++){let f=(i+1)/18,y=h*.66+(f*f)*h*.34;ctx.strokeStyle=`rgba(151,159,99,${.04+f*.08})`;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+let visible=items.filter(o=>!o.collected).map(o=>({...o,...project(o.x,o.z)})).filter(o=>o.depth>.4&&Math.abs(o.side/o.depth)<1.6).sort((a,b)=>b.depth-a.depth);
+for(const o of visible){let x=o.sx,y=h*.66,sz=Math.max(2,o.scale*o.r);if(x<-100||x>w+100)continue;if(o.type==='tree'){let trunkH=o.scale*o.height;ctx.fillStyle=['#493722','#58422b','#3e3828','#665035'][o.c];ctx.fillRect(x-sz*.22,y-trunkH,sz*.44,trunkH);ctx.fillStyle=['#28462c','#315233','#3c5a31','#263d2a'][o.c];for(let q=0;q<3;q++){ctx.beginPath();ctx.ellipse(x,y-trunkH+q*sz*.48,sz*(1.55-q*.17),sz*(.72-q*.06),0,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#789056';ctx.beginPath();ctx.ellipse(x-sz*.38,y-trunkH+sz*.1,sz*.5,sz*.16,-.6,0,Math.PI*2);ctx.fill()}else if(o.type==='rock'){ctx.fillStyle='#626958';ctx.beginPath();ctx.ellipse(x,y-sz*.25,sz*1.1,sz*.58,-.12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#828774';ctx.beginPath();ctx.ellipse(x-sz*.25,y-sz*.4,sz*.45,sz*.21,-.3,0,Math.PI*2);ctx.fill()}else{ctx.fillStyle=o.type==='wood'?'#9a7240':'#939c88';ctx.beginPath();ctx.ellipse(x,y-sz*.35,sz*1.2,sz*.48,0,0,Math.PI*2);ctx.fill();if(sz>10){ctx.fillStyle='#e5deb7';ctx.font=`bold ${Math.max(10,Math.min(18,sz))}px sans-serif`;ctx.textAlign='center';ctx.fillText(o.type==='wood'?'BRANCH':'STONE',x,y-sz*1.5)}}}
+// camp marker/fire visual
+let cp=project(camp.x,camp.z);if(cp.depth>.5&&Math.abs(cp.side/cp.depth)<1.5){let s=Math.max(3,cp.scale*.45);ctx.fillStyle='#51412a';ctx.beginPath();ctx.ellipse(cp.sx,h*.66,s,s*.3,0,0,Math.PI*2);ctx.fill();if(fire){ctx.fillStyle='#ffae47';ctx.beginPath();ctx.moveTo(cp.sx,h*.66);ctx.quadraticCurveTo(cp.sx-s,h*.66-s*1.4,cp.sx,h*.66-s*2);ctx.quadraticCurveTo(cp.sx+s*.9,h*.66-s*1.2,cp.sx,h*.66);ctx.fill();ctx.fillStyle='#fff0a0';ctx.beginPath();ctx.ellipse(cp.sx,h*.66-s*.35,s*.25,s*.5,0,0,Math.PI*2);ctx.fill()}}
+// vignette and subtle grain
+let v=ctx.createRadialGradient(w/2,h/2,h*.2,w/2,h/2,h*.78);v.addColorStop(0,'transparent');v.addColorStop(1,'rgba(0,0,0,.42)');ctx.fillStyle=v;ctx.fillRect(0,0,w,h);
+let nearest=items.filter(o=>!o.collected&&(o.type==='wood'||o.type==='stone')).map(o=>({o,d:Math.hypot(o.x-px,o.z-pz)})).sort((a,b)=>a.d-b.d)[0];let campDist=Math.hypot(px,pz);if(nearest&&nearest.d<2.8)ui.prompt.textContent=`E — Collect ${nearest.o.type==='wood'?'fallen branch':'stone'}`;else if(campDist<3.2&&!fire)ui.prompt.textContent=wood>=3?'F — Build a campfire (3 wood)':'Camp site — need 3 wood to build a fire';else if(campDist<3.2&&fire)ui.prompt.textContent='R — Rest by the fire';else ui.prompt.textContent='';
+}
+function updateHud(){for(const [id,val] of [['healthBar',health],['hungerBar',hunger],['thirstBar',thirst],['staminaBar',stamina]])document.getElementById(id).style.width=Math.max(0,val)+'%';ui.wood.textContent=wood;ui.stone.textContent=stone;ui.fire.textContent=fire?'Lit':'Not built';const day=Math.floor(elapsed/150)+1,phase=(elapsed%150);ui.day.textContent=`DAY ${day} · ${phase<40?'MORNING':phase<85?'AFTERNOON':phase<115?'DUSK':'NIGHT'}`}
+function interact(){let choices=items.filter(o=>!o.collected&&(o.type==='wood'||o.type==='stone')).map(o=>({o,d:Math.hypot(o.x-px,o.z-pz)})).filter(q=>q.d<2.8).sort((a,b)=>a.d-b.d);if(choices.length){let o=choices[0].o;o.collected=true;if(o.type==='wood'){wood++;say('Collected a fallen branch.')}else{stone++;say('Picked up a stone.')}return}say('Nothing close enough to collect.')}
+function buildFire(){if(Math.hypot(px,pz)>3.2){say('Return to the marked camp site to build a fire.');return}if(fire){say('Your campfire is already burning.');return}if(wood<3){say('You need 3 branches. Look for small objects marked BRANCH.');return}wood-=3;fire=true;say('Campfire built. You have a place to rest.');}
+function rest(){if(Math.hypot(px,pz)>3.2||!fire){say('You need to be beside your campfire to rest.');return}hunger=Math.min(100,hunger+14);thirst=Math.max(0,thirst-3);health=Math.min(100,health+18);elapsed+=12;say('You rest by the fire and regain some strength.')}
+function keydown(e){if(!started||dead)return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='KeyE')interact();if(e.code==='KeyF')buildFire();if(e.code==='KeyR')rest();if(e.code==='Escape')document.exitPointerLock?.()}
+addEventListener('keydown',keydown);
+canvas.addEventListener('click',()=>{if(started&&!dead&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.()});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas)yaw+=e.movementX*.0022});
+document.querySelector('#begin').onclick=()=>{started=true;ui.start.classList.add('hidden');canvas.requestPointerLock?.();last=performance.now();requestAnimationFrame(loop)};
+document.querySelector('#restart').onclick=()=>location.reload();
+function loop(now){if(!started)return;let dt=Math.min(.05,(now-last)/1000);last=now;if(!dead){elapsed+=dt;hunger=Math.max(0,hunger-.19*dt);thirst=Math.max(0,thirst-.29*dt);if(hunger<=0||thirst<=0)health=Math.max(0,health-.85*dt);let f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),s=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),moving=f!==0||s!==0,sprinting=keys.has('ShiftLeft')||keys.has('ShiftRight');let speed=sprinting&&stamina>0?5.5:3.1;if(moving){let len=Math.hypot(f,s);f/=len;s/=len;px+=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;pz+=(Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;if(sprinting&&stamina>0)stamina=Math.max(0,stamina-23*dt);else stamina=Math.min(100,stamina+8*dt)}else stamina=Math.min(100,stamina+13*dt);px=Math.max(-42,Math.min(42,px));pz=Math.max(-42,Math.min(42,pz));if(fire&&Math.hypot(px,pz)<5)health=Math.min(100,health+.12*dt);if(health<=0){dead=true;document.exitPointerLock?.();ui.ending.classList.remove('hidden')}if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)ui.message.style.opacity=0}draw();updateHud()}requestAnimationFrame(loop)}
+const keys=new Set();addEventListener('keydown',e=>keys.add(e.code));addEventListener('keyup',e=>keys.delete(e.code));
+})();
+</script>
 </body>
 </html>
